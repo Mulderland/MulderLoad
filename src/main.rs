@@ -5,6 +5,8 @@ extern crate libui;
 use libui::controls::*;
 use libui::prelude::*;
 
+mod core;
+
 fn main() {
     let ui = UI::init().expect("Failed to initialize UI");
 
