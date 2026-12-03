@@ -1,14 +1,9 @@
-use anyhow::{Context, Result};
 use reqwest::{Client, header::USER_AGENT};
 use std::path::Path;
 use tokio::{fs, io::AsyncWriteExt};
 
+use crate::config;
 use crate::core::hash::HashVerifier;
-
-const MULDERLOAD_CDN: &[&str] = &["cdn.mulderload.eu", "cdn.de.mulderload.eu"];
-
-pub const MULDERLOAD_REDIRECT: &[&str] =
-    &["redirect.mulderland.com", "redirect.mulderload.eu", "redirect.de.mulderload.eu"];
 
 #[derive(Debug)]
 pub enum DownloadError {
@@ -28,7 +23,7 @@ impl std::fmt::Display for DownloadError {
 impl std::error::Error for DownloadError {}
 
 fn is_mulderload_server(host: &str) -> bool {
-    MULDERLOAD_CDN.contains(&host) || MULDERLOAD_REDIRECT.contains(&host)
+    config::MULDERLOAD_CDN.contains(&host) || config::MULDERLOAD_REDIRECT.contains(&host)
 }
 
 pub async fn download(
@@ -94,7 +89,7 @@ pub async fn download(
     // Close file
     drop(file);
 
-    // Delete file on failure
+    // Delete file on failure (ignore deletion error)
     if result.is_err() {
         let _ = fs::remove_file(destination).await;
     }

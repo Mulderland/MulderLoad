@@ -5,6 +5,7 @@ extern crate libui;
 use libui::controls::*;
 use libui::prelude::*;
 
+mod config;
 mod core;
 
 fn main() {
