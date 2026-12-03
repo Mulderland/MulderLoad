@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
+futures-util = "0.3.34"
 hex = "0.4.3"
 libui = "0.5"
 md-5 = "0.11.0"
