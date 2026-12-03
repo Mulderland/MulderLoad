@@ -1,2 +1,2 @@
 * text=auto eol=lf
-games/*/resources/** text=auto eol=crlf
+.old_nsis/games/*/resources/** text=auto eol=crlf
