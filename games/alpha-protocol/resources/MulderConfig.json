@@ -49,42 +49,42 @@
       {
         "when": [ { "FOV Increase": "Default (x1)" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=1.0"
       },
       {
         "when": [ { "FOV Increase": "x1.20" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=1.20"
       },
       {
         "when": [ { "FOV Increase": "x1.40" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=1.40"
       },
       {
         "when": [ { "FOV Increase": "x1.60" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=1.60"
       },
       {
         "when": [ { "FOV Increase": "x1.80" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=1.80"
       },
       {
         "when": [ { "FOV Increase": "Maximum (x2)" } ],
         "operation": "replaceLine",
-        "files": ["Binaries\\AlphaFixer.ini"],
+        "files": ["Binaries\\scripts\\AlphaFixer.ini"],
         "pattern": "^FOVFactor.*$",
         "replacement": "FOVFactor=2.0"
       },

@@ -61,15 +61,18 @@ Section "Apply the 'GOG 2024 Update' to the Steam version" update2024
     skip_section:
 SectionEnd
 
-Section "Widescreen Fix && FOV Modifier (by zoli456)"
+Section "Widescreen Fix && FOV Modifier v1.5 (by zoli456)"
     SetOutPath "$INSTDIR\Binaries"
 
     !insertmacro DOWNLOAD_1 "https://community.pcgamingwiki.com/files/file/3938-alpha-protocol-widescreen-fixer/" \
                             "AlphaFixer.7z" \
-                            "ded6a05dfe53b37cfaaad98357c66fbba39c3aa8"
+                            "dc0772cd85ecb6d299d966ce44b471841b975ae35c89fe6ffa080eceaa1cd3fe"
 
-    !insertmacro NSIS7Z_EXTRACT "AlphaFixer.7z" ".\" ""
-    AddSize 756
+    !insertmacro NSIS7Z_EXTRACT "AlphaFixer.7z" ".\" "AUTO_DELETE"
+    AddSize 9791
+
+    Delete "AlphaFixer.ini" ; old ini
+    Delete "scripts\global.ini" ; unnecessary
 
     !insertmacro WINE_DLL_OVERRIDE_APP "APGame.exe" "winmm" "native,builtin"
 SectionEnd
