@@ -26,6 +26,14 @@ Function WineDllOverride
         Goto WineDllOverride_end
     ${EndIf}
 
+    ReadEnvStr $R1 STEAM_APP_PATH
+    ${If} $R1 == ""
+        Goto WineDllOverride_end
+    ${EndIf}
+
+    ReadEnvStr $R1 WINEPREFIX
+    MessageBox MB_YESNO|MB_DEFBUTTON1 "Do you want to configure WineDllOverrides in the following prefix?$\r$\n$\r$\n$R1" IDYES +1 IDNO WineDllOverride_end
+
     ${If} $0 == ""
         StrCpy $R0 "Software\Wine\DllOverrides"
         StrCpy $0 "global" ; only used for logging from here
