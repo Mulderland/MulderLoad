@@ -70,6 +70,8 @@ Section "Widescreen Fix && FOV Modifier (by zoli456)"
 
     !insertmacro NSIS7Z_EXTRACT "AlphaFixer.7z" ".\" ""
     AddSize 756
+
+    !insertmacro WINE_DLL_OVERRIDE_APP "APGame.exe" "winmm" "native,builtin"
 SectionEnd
 
 Section "Weapon Accuracy Patch ('Shooter Experience' by CalebChambers)"

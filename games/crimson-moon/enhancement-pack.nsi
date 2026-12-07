@@ -52,6 +52,8 @@ SectionGroup /e "Improvements configurable via MulderConfig"
 
         !insertmacro NSISUNZ_EXTRACT "Ultimate-ASI-Loader_x64.zip" ".\" "AUTO_DELETE"
         AddSize 7303
+
+        !insertmacro WINE_DLL_OVERRIDE_APP "CrimsonMoonNG.exe" "version" "native,builtin"
     SectionEnd
 
     Section
