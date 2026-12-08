@@ -22,7 +22,7 @@ impl std::fmt::Display for DownloadError {
 
 impl std::error::Error for DownloadError {}
 
-fn is_mulderload_server(host: &str) -> bool {
+fn requires_mld_key(host: &str) -> bool {
     config::MULDERLOAD_CDN.contains(&host) || config::MULDERLOAD_REDIRECT.contains(&host)
 }
 
@@ -39,7 +39,7 @@ pub async fn download(
     let mut request = client.get(url).header(USER_AGENT, "MulderLoad");
 
     // Configure Mld-Key
-    if reqwest::Url::parse(url).ok().and_then(|url| url.host_str().map(is_mulderload_server)).unwrap_or(false) {
+    if reqwest::Url::parse(url).ok().and_then(|url| url.host_str().map(requires_mld_key)).unwrap_or(false) {
         let mld_key = std::env::var("MLD_KEY").map_err(|err| {
             DownloadError::Retryable(anyhow::Error::from(err).context("MLD_KEY environment variable is not set"))
         })?;
