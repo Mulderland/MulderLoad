@@ -30,7 +30,7 @@ fn create_main_window(ui: &UI) -> Window {
     container.append(Label::new("Parallel Download Test"), LayoutStrategy::Compact);
 
     let mut download_button = Button::new("Télécharger 6 fichiers");
-    let mut extract_button = Button::new("Extract AM2R");
+    let mut extract_button = Button::new("Extract Grim CZ");
 
     download_button.on_clicked(move |_| {
         thread::spawn(|| {
@@ -106,7 +106,7 @@ fn create_main_window(ui: &UI) -> Window {
 
     extract_button.on_clicked(move |_| {
         thread::spawn(|| {
-            println!("Starting AM2R extraction...");
+            println!("Starting GrimCZ extraction...");
 
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
@@ -116,8 +116,12 @@ fn create_main_window(ui: &UI) -> Window {
             runtime.block_on(async {
                 let client = Client::new();
 
-                match extract(&client, PathBuf::from("downloads/AM2RLauncher.zip"), PathBuf::from("extracts/am2r"))
-                    .await
+                match extract(
+                    &client,
+                    PathBuf::from("downloads/Grim Fandango Remastered cz v1.02.exe"),
+                    PathBuf::from("extracts/grim_cz"),
+                )
+                .await
                 {
                     Ok(()) => println!("AM2R extraction completed!"),
                     Err(error) => eprintln!("Extraction error: {error:?}"),
