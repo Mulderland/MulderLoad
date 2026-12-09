@@ -10,6 +10,7 @@ use std::thread;
 mod config;
 mod core;
 
+use crate::core::extract::extract;
 use crate::core::parallel_download::{DownloadTask, parallel_download};
 
 fn main() {
@@ -29,6 +30,7 @@ fn create_main_window(ui: &UI) -> Window {
     container.append(Label::new("Parallel Download Test"), LayoutStrategy::Compact);
 
     let mut download_button = Button::new("Télécharger 6 fichiers");
+    let mut extract_button = Button::new("Extract AM2R");
 
     download_button.on_clicked(move |_| {
         thread::spawn(|| {
@@ -102,7 +104,30 @@ fn create_main_window(ui: &UI) -> Window {
         });
     });
 
+    extract_button.on_clicked(move |_| {
+        thread::spawn(|| {
+            println!("Starting AM2R extraction...");
+
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+                .expect("Failed to create Tokio runtime");
+
+            runtime.block_on(async {
+                let client = Client::new();
+
+                match extract(&client, PathBuf::from("downloads/AM2RLauncher.zip"), PathBuf::from("extracts/am2r"))
+                    .await
+                {
+                    Ok(()) => println!("AM2R extraction completed!"),
+                    Err(error) => eprintln!("Extraction error: {error:?}"),
+                }
+            });
+        });
+    });
+
     container.append(download_button, LayoutStrategy::Compact);
+    container.append(extract_button, LayoutStrategy::Compact);
 
     window.set_child(container);
 

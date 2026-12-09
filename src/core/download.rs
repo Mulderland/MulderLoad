@@ -47,6 +47,13 @@ pub async fn download(
         request = request.header("Mld-Key", mld_key);
     }
 
+    // Create parent directory if it doesn't exist
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent).await.map_err(|err| {
+            DownloadError::Fatal(anyhow::Error::from(err).context("Failed to create destination directory"))
+        })?;
+    }
+
     // Start download
     let mut response = request
         .send()

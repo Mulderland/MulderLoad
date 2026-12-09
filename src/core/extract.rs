@@ -95,6 +95,27 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
             parallel_download(client, downloads).await?;
         }
 
+        set_executable(exe_path.clone()).await.context("Failed to set executable permissions")?;
+
         Ok(exe_path)
     }
+}
+
+// Todo move somewhere else
+#[cfg(unix)]
+pub async fn set_executable(path: impl AsRef<Path>) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let path = path.as_ref();
+
+    let mut permissions = tokio::fs::metadata(path).await.context("Failed to get file metadata")?.permissions();
+    permissions.set_mode(permissions.mode() | 0o111);
+    tokio::fs::set_permissions(path, permissions).await.context("Failed to set executable permissions")?;
+
+    Ok(())
+}
+
+#[cfg(not(unix))]
+pub async fn set_executable(_path: impl AsRef<Path>) -> Result<()> {
+    Ok(())
 }
