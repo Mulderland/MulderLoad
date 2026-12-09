@@ -3,7 +3,9 @@ use futures_util::stream::{self, StreamExt};
 use reqwest::Client;
 use std::path::PathBuf;
 
-use crate::core::{download::DownloadError, mirrors_download::mirrors_download};
+use crate::core::{
+    download::DownloadError, implicit_mirrors::add_implicit_mirrors, mirrors_download::mirrors_download,
+};
 
 pub const MAX_PARALLEL_DOWNLOADS: usize = 4;
 
@@ -16,9 +18,10 @@ pub struct DownloadTask {
 pub async fn parallel_download(client: &Client, downloads: Vec<DownloadTask>) -> Result<(), DownloadError> {
     let results = stream::iter(downloads)
         .map(|download| async move {
+            let urls = add_implicit_mirrors(&download.urls);
             mirrors_download(
                 client,
-                &download.urls.iter().map(String::as_str).collect::<Vec<_>>(),
+                &urls.iter().map(String::as_str).collect::<Vec<_>>(),
                 &download.destination,
                 &download.prefixed_hash,
             )
