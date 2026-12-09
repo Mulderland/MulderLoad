@@ -1,9 +1,9 @@
 use anyhow::{Context, Result};
 use reqwest::Client;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
+use crate::core::logger::Logger;
 use crate::core::parallel_download::{DownloadTask, parallel_download};
 
 const SEVEN_ZIP_VERSION: &str = "v26.06";
@@ -17,34 +17,54 @@ fn get_7z_folder() -> Result<PathBuf> {
         .join(SEVEN_ZIP_VERSION))
 }
 
-pub async fn extract(client: &Client, archive: impl AsRef<Path>, extract_to: impl AsRef<Path>) -> Result<()> {
+pub async fn extract(
+    client: &Client,
+    archive: impl AsRef<Path>,
+    extract_to: impl AsRef<Path>,
+    logger: &Logger,
+) -> Result<()> {
     let archive = archive.as_ref();
     let extract_to = extract_to.as_ref();
+    logger.info(format!("Begin extraction of archive: {}", archive.display()));
 
-    // create extraction directory
+    logger.debug(format!("Create directory: {}", extract_to.display()));
     tokio::fs::create_dir_all(extract_to).await.context("Unable to create extraction directory")?;
 
-    // get 7z executable path
-    let exe_path = get_7z_path(client).await.context("Unable to obtain 7-Zip executable path")?;
+    let exe_path = get_7z_path(client, logger).await.context("Unable to obtain 7-Zip executable path")?;
+    logger.debug(format!("7z executable: {}", exe_path.display()));
 
-    // extract archive with 7z
-    let status = Command::new(exe_path)
+    let output = Command::new(exe_path)
         .arg("x")
         .arg(archive)
         .arg(format!("-o{}", extract_to.display()))
         .arg("-y")
-        .status()
+        .output()
         .await
         .context("Failed to execute 7-Zip")?;
 
-    if !status.success() {
-        anyhow::bail!("7-Zip extraction failed with exit code: {}", status.code().unwrap_or(-1));
+    // Get stdout & stderr
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+
+    for line in stdout.lines() {
+        logger.stdout(line);
     }
+    for line in stderr.lines() {
+        logger.stderr(line);
+    }
+
+    if !output.status.success() {
+        logger.error(format!("7-Zip failed with exit code: {}", output.status.code().unwrap_or(-1)));
+
+        anyhow::bail!("7-Zip failed with exit code: {}", output.status.code().unwrap_or(-1));
+    }
+
+    logger.success("Extraction completed successfully!");
 
     Ok(())
 }
 
-async fn get_7z_path(client: &Client) -> Result<PathBuf> {
+async fn get_7z_path(client: &Client, logger: &Logger) -> Result<PathBuf> {
     let folder = get_7z_folder()?;
 
     #[cfg(target_os = "windows")]
@@ -55,6 +75,7 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
         let mut downloads = Vec::new();
 
         if !dll_path.is_file() {
+            logger.download("7z.dll not found");
             downloads.push(DownloadTask {
                 urls: vec!["https://cdn.mulderload.eu/dependencies/7z/7z-v26.02-unpack/7z.dll".to_string()],
                 destination: dll_path.clone(),
@@ -63,6 +84,7 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
         }
 
         if !exe_path.is_file() {
+            logger.download("7z.exe not found");
             downloads.push(DownloadTask {
                 urls: vec!["https://cdn.mulderload.eu/dependencies/7z/7z-v26.02-unpack/7z.exe".to_string()],
                 destination: exe_path.clone(),
@@ -71,6 +93,7 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
         }
 
         if !downloads.is_empty() {
+            logger.download("Downloading 7-Zip");
             parallel_download(client, downloads).await?;
         }
 
@@ -84,6 +107,7 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
         let mut downloads = Vec::new();
 
         if !exe_path.is_file() {
+            logger.info("7zss not found.");
             downloads.push(DownloadTask {
                 urls: vec!["https://cdn.mulderload.eu/dependencies/7z/7z2606-linux-x64-unpack/7zzs".to_string()],
                 destination: exe_path.clone(),
@@ -92,7 +116,8 @@ async fn get_7z_path(client: &Client) -> Result<PathBuf> {
         }
 
         if !downloads.is_empty() {
-            parallel_download(client, downloads).await?;
+            logger.debug("Downloading 7-Zip");
+            parallel_download(client, downloads, logger).await?;
         }
 
         set_executable(exe_path.clone()).await.context("Failed to set executable permissions")?;

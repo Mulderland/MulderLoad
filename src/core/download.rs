@@ -4,6 +4,7 @@ use tokio::{fs, io::AsyncWriteExt};
 
 use crate::config;
 use crate::core::hash::HashVerifier;
+use crate::core::logger::Logger;
 
 #[derive(Debug)]
 pub enum DownloadError {
@@ -31,7 +32,10 @@ pub async fn download(
     url: &str,
     destination: &Path,
     prefixed_hash: &str,
+    logger: &Logger,
 ) -> std::result::Result<(), DownloadError> {
+    logger.info(format!("Begin download of url: {}", url));
+
     // Initialize HashVerifier
     let mut verifier = HashVerifier::new(prefixed_hash).map_err(|err| DownloadError::Fatal(err.into()))?;
 
@@ -49,6 +53,7 @@ pub async fn download(
 
     // Create parent directory if it doesn't exist
     if let Some(parent) = destination.parent() {
+        logger.debug(format!("Create directory: {}", parent.display()));
         fs::create_dir_all(parent).await.map_err(|err| {
             DownloadError::Fatal(anyhow::Error::from(err).context("Failed to create destination directory"))
         })?;
@@ -65,6 +70,7 @@ pub async fn download(
         })?;
 
     // Create file (overwrite if already exists)
+    logger.debug(format!("Create file: {}", destination.display()));
     let mut file = fs::File::create(destination)
         .await
         .map_err(|err| DownloadError::Fatal(anyhow::Error::from(err).context("Failed to create destination file")))?;
@@ -98,6 +104,7 @@ pub async fn download(
 
     // Delete file on failure (ignore deletion error)
     if result.is_err() {
+        logger.debug(format!("Delete invalid file: {}", destination.display()));
         let _ = fs::remove_file(destination).await;
     }
 
