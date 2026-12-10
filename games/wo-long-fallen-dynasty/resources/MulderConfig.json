@@ -1,0 +1,261 @@
+{
+  "game": {
+    "title": "Wo Long: Fallen Dynasty",
+    "originalExe": "WoLong.exe"
+  },
+  "optionGroups": [
+    {
+      "name": "Lyall's WoLongFix",
+      "type": "checkboxGroup",
+      "checkboxes": [
+        { "value": "Enabled" }
+      ]
+    },
+    {
+      "name": "Custom resolution",
+      "type": "radioGroup",
+      "radios": [
+        { "value": "Disabled (default)" },
+        { "value": "Enabled, automatic (replace 3440x1440 by desktop resolution)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Enabled, custom (manually edit WoLongFix.ini)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] }
+      ]
+    },
+    {
+      "name": "HUD Location",
+      "type": "radioGroup",
+      "radios": [
+        { "value": "Screen edges" },
+        { "value": "Force at 16/9", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Force at 21/9", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] }
+      ]
+    },
+    {
+      "name": "FOV Modifier",
+      "type": "radioGroup",
+      "radios": [
+        { "value": "Lowest (-20%)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Lower (-10%)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Default" },
+        { "value": "Higher (+10%)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Highest (+20%)", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] }
+      ]
+    },
+    {
+      "name": "Misc",
+      "type": "checkboxGroup",
+      "checkboxes": [
+        { "value": "Ultrawide cutscenes", "disabledWhen": [ { "!Lyall's WoLongFix": "Enabled" } ] },
+        { "value": "Skip intro logos" }
+      ]
+    }
+  ],
+  "actions": {
+    "operations": [
+      {
+        "when": [ { "!Lyall's WoLongFix": "Enabled", "!Misc": "Skip intro logos" } ],
+        "operation": "move",
+        "source": "dinput8.dll",
+        "target": ".MulderConfig\\UltimateASILoader\\dinput8.dll"
+      },
+      {
+        "when": [ { "Lyall's WoLongFix": "Enabled" }, { "Misc": "Skip intro logos" } ],
+        "operation": "move",
+        "source": ".MulderConfig\\UltimateASILoader\\dinput8.dll",
+        "target": "dinput8.dll"
+      },
+      {
+        "when": [ { "!Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": "scripts\\WoLongFix.asi",
+        "target": ".MulderConfig\\WoLongFix\\scripts\\WoLongFix.asi"
+      },
+      {
+        "when": [ { "!Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": "scripts\\WoLongFix.ini",
+        "target": ".MulderConfig\\WoLongFix\\scripts\\WoLongFix.ini"
+      },
+      {
+        "when": [ { "Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": ".MulderConfig\\WoLongFix\\scripts\\WoLongFix.asi",
+        "target": "scripts\\WoLongFix.asi"
+      },
+      {
+        "when": [ { "Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": ".MulderConfig\\WoLongFix\\scripts\\WoLongFix.ini",
+        "target": "scripts\\WoLongFix.ini"
+      },
+      {
+        "when": [ { "!Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": "scripts\\WoLong-No-Intro.asi",
+        "target": ".MulderConfig\\NoIntro\\scripts\\WoLong-No-Intro.asi"
+      },
+      {
+        "when": [ { "!Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": "scripts\\WoLong-No-Intro.ini",
+        "target": ".MulderConfig\\NoIntro\\scripts\\WoLong-No-Intro.ini"
+      },
+      {
+        "when": [ { "Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": ".MulderConfig\\NoIntro\\scripts\\WoLong-No-Intro.asi",
+        "target": "scripts\\WoLong-No-Intro.asi"
+      },
+      {
+        "when": [ { "Lyall's WoLongFix": "Enabled" } ],
+        "operation": "move",
+        "source": ".MulderConfig\\NoIntro\\scripts\\WoLong-No-Intro.ini",
+        "target": "scripts\\WoLong-No-Intro.ini"
+      },
+
+
+
+      {
+        "when": [ { "*Custom resolution": "Enabled" } ],
+        "operation": "replaceText",
+        "files": ["scripts\\WoLongFix.ini"],
+        "search": "Enabled = false\r\nWidth",
+        "replacement": "Enabled = true\r\nWidth"
+      },
+      {
+        "when": [ { "!*Custom resolution": "Enabled" } ],
+        "operation": "replaceText",
+        "optionalFiles": ["scripts\\WoLongFix.ini"],
+        "search": "Enabled = true\r\nWidth",
+        "replacement": "Enabled = false\r\nWidth"
+      },
+      {
+        "when": [ { "*Custom resolution": "automatic" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Width =.*$",
+        "replacement": "Width = 0"
+      },
+      {
+        "when": [ { "*Custom resolution": "automatic" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Height =.*$",
+        "replacement": "Height = 0"
+      },
+
+
+
+      {
+        "when": [ { "HUD Location": "Screen edges" } ],
+        "operation": "replaceLine",
+        "optionalFiles": ["scripts\\WoLongFix.ini"],
+        "pattern": "^HUDSize =.*$",
+        "replacement": "HUDSize = 0"
+      },
+      {
+        "when": [ { "HUD Location": "Force at 16/9" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^HUDSize =.*$",
+        "replacement": "HUDSize = 1"
+      },
+      {
+        "when": [ { "HUD Location": "Force at 21/9" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^HUDSize =.*$",
+        "replacement": "HUDSize = 2"
+      },
+
+
+
+      {
+        "when": [ { "FOV Modifier": "Lowest (-20%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Free =.*$",
+        "replacement": "Free = 40.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Lowest (-20%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^LockOn =.*$",
+        "replacement": "LockOn = 40.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Lower (-10%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Free =.*$",
+        "replacement": "Free = 45.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Lower (-10%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^LockOn =.*$",
+        "replacement": "LockOn = 45.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Default" } ],
+        "operation": "replaceLine",
+        "optionalFiles": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Free =.*$",
+        "replacement": "Free = 50.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Default" } ],
+        "operation": "replaceLine",
+        "optionalFiles": ["scripts\\WoLongFix.ini"],
+        "pattern": "^LockOn =.*$",
+        "replacement": "LockOn = 50.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Higher (+10%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Free =.*$",
+        "replacement": "Free = 55.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Higher (+10%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^LockOn =.*$",
+        "replacement": "LockOn = 55.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Highest (+20%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^Free =.*$",
+        "replacement": "Free = 60.0"
+      },
+      {
+        "when": [ { "FOV Modifier": "Highest (+20%)" } ],
+        "operation": "replaceLine",
+        "files": ["scripts\\WoLongFix.ini"],
+        "pattern": "^LockOn =.*$",
+        "replacement": "LockOn = 60.0"
+      },
+
+
+
+      {
+        "when": [ { "Misc": "Ultrawide cutscenes" } ],
+        "operation": "replaceText",
+        "files": ["scripts\\WoLongFix.ini"],
+        "search": "cutscenes.\r\nEnabled = false",
+        "replacement": "cutscenes.\r\nEnabled = true"
+      },
+      {
+        "when": [ { "!Misc": "Ultrawide cutscenes" } ],
+        "operation": "replaceText",
+        "optionalFiles": ["scripts\\WoLongFix.ini"],
+        "search": "cutscenes.\r\nEnabled = true",
+        "replacement": "cutscenes.\r\nEnabled = false"
+      }
+    ]
+  }
+}
