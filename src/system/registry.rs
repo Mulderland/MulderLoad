@@ -74,4 +74,43 @@ impl Registry {
 
         Self::check_output(output)
     }
+
+    fn parse_value(stdout: &str) -> Result<Option<RegistryData>, String> {
+        let lines: Vec<&str> = stdout.lines().filter(|line| !line.trim().is_empty()).collect();
+
+        if lines.len() != 2 {
+            return Err(format!("Unexpected registry query output: {}", stdout));
+        }
+
+        let mut parts = lines[1].split_whitespace();
+        let _name = parts.next().ok_or("Missing registry value name")?;
+        let reg_type = parts.next().ok_or("Missing registry value type")?;
+        let value = parts.collect::<Vec<_>>().join(" ");
+
+        let data = match reg_type {
+            "REG_SZ" => RegistryData::String(value),
+            "REG_EXPAND_SZ" => RegistryData::ExpandString(value),
+            "REG_DWORD" => {
+                RegistryData::Dword(u32::from_str_radix(value.trim_start_matches("0x"), 16).map_err(|e| e.to_string())?)
+            }
+            "REG_QWORD" => {
+                RegistryData::Qword(u64::from_str_radix(value.trim_start_matches("0x"), 16).map_err(|e| e.to_string())?)
+            }
+            _ => return Err(format!("Unsupported registry type: {}", reg_type)),
+        };
+
+        Ok(Some(data))
+    }
+
+    pub fn query_value(&self, key: &str, name: &str) -> Result<Option<RegistryData>, String> {
+        let output = self.exec(&["query", key, "/v", name]).map_err(|e| e.to_string())?;
+
+        if !output.status.success() {
+            return Ok(None);
+        }
+
+        let stdout = String::from_utf8_lossy(&output.stdout);
+
+        Self::parse_value(&stdout)
+    }
 }
