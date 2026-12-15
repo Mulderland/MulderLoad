@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 #[allow(dead_code)]
+#[derive(Debug)]
 pub enum RegistryData {
     String(String),       // REG_SZ
     ExpandString(String), // REG_EXPAND_SZ
@@ -29,23 +30,23 @@ impl Registry {
         Self {}
     }
 
-    fn exec(&self, args: &[&str]) -> Result<Output, String> {
+    fn exec(&self, args: &[&str]) -> Result<Output, std::io::Error> {
         #[cfg(not(target_os = "windows"))]
-        let output = Command::new(&self.wine_path)
-            .env("WINEPREFIX", &self.wine_prefix)
-            .arg("reg")
-            .args(args)
-            .output()
-            .map_err(|e| e.to_string())?;
+        let output =
+            Command::new(&self.wine_path).env("WINEPREFIX", &self.wine_prefix).arg("reg").args(args).output()?;
 
         #[cfg(target_os = "windows")]
-        let output = Command::new("reg.exe").args(args).output().map_err(|e| e.to_string())?;
+        let output = Command::new("reg.exe").args(args).output()?;
 
+        Ok(output)
+    }
+
+    fn check_output(output: Output) -> Result<(), String> {
         if !output.status.success() {
             return Err(format!("Registry command failed: {}", String::from_utf8_lossy(&output.stderr)));
         }
 
-        Ok(output)
+        Ok(())
     }
 
     pub fn add(&self, key: &str, name: &str, data: &RegistryData) -> Result<(), String> {
@@ -56,26 +57,21 @@ impl Registry {
             RegistryData::Qword(v) => ("REG_QWORD", v.to_string()),
         };
 
-        self.exec(&["add", key, "/v", name, "/t", reg_type, "/d", &value, "/f"])?;
+        let output =
+            self.exec(&["add", key, "/v", name, "/t", reg_type, "/d", &value, "/f"]).map_err(|e| e.to_string())?;
 
-        Ok(())
+        Self::check_output(output)
     }
 
     pub fn delete_value(&self, key: &str, name: &str) -> Result<(), String> {
-        self.exec(&["delete", key, "/v", name, "/f"])?;
+        let output = self.exec(&["delete", key, "/v", name, "/f"]).map_err(|e| e.to_string())?;
 
-        Ok(())
+        Self::check_output(output)
     }
 
     pub fn delete_key(&self, key: &str) -> Result<(), String> {
-        self.exec(&["delete", key, "/f"])?;
+        let output = self.exec(&["delete", key, "/f"]).map_err(|e| e.to_string())?;
 
-        Ok(())
-    }
-
-    pub fn query(&self, key: &str) -> Result<String, String> {
-        let output = self.exec(&["query", key])?;
-
-        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+        Self::check_output(output)
     }
 }
