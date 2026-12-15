@@ -114,3 +114,83 @@ impl Registry {
         Self::parse_value(&stdout)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_string() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    InstallPath    REG_SZ    C:\\MyApp\n";
+
+        assert!(matches!(
+            Registry::parse_value(output),
+            Ok(Some(RegistryData::String(v))) if v == "C:\\MyApp"
+        ));
+    }
+
+    #[test]
+    fn test_parse_expand_string() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    InstallPath    REG_EXPAND_SZ    %APPDATA%\\MyApp\n";
+
+        assert!(matches!(
+            Registry::parse_value(output),
+            Ok(Some(RegistryData::ExpandString(v))) if v == "%APPDATA%\\MyApp"
+        ));
+    }
+
+    #[test]
+    fn test_parse_dword() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    Enabled    REG_DWORD    0x00000001\n";
+
+        assert!(matches!(Registry::parse_value(output), Ok(Some(RegistryData::Dword(1)))));
+    }
+
+    #[test]
+    fn test_parse_qword() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    Size    REG_QWORD    0x0000000000000010\n";
+
+        assert!(matches!(Registry::parse_value(output), Ok(Some(RegistryData::Qword(16)))));
+    }
+
+    #[test]
+    fn test_parse_unsupported_type() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    Data    REG_BINARY    01020304\n";
+
+        assert!(Registry::parse_value(output).is_err());
+    }
+
+    #[test]
+    fn test_parse_invalid_output() {
+        assert!(Registry::parse_value("").is_err());
+
+        assert!(Registry::parse_value("HKEY_CURRENT_USER\\Software\\MyApp\n").is_err());
+    }
+
+    #[test]
+    fn test_parse_string_with_spaces() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    InstallPath    REG_SZ    C:\\Program Files\\My App\n";
+
+        assert!(matches!(
+            Registry::parse_value(output),
+            Ok(Some(RegistryData::String(v))) if v == "C:\\Program Files\\My App"
+        ));
+    }
+
+    #[test]
+    fn test_parse_empty_string() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    EmptyValue    REG_SZ\n";
+
+        assert!(matches!(
+            Registry::parse_value(output),
+            Ok(Some(RegistryData::String(v))) if v.is_empty()
+        ));
+    }
+
+    #[test]
+    fn test_parse_too_many_lines() {
+        let output = "HKEY_CURRENT_USER\\Software\\MyApp\n    Value    REG_SZ    Hello\n    Other    REG_SZ    World\n";
+
+        assert!(Registry::parse_value(output).is_err());
+    }
+}
