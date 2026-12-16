@@ -1,29 +1,73 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 extern crate libui;
+use libui::EventQueueWithData;
 use libui::controls::*;
 use libui::prelude::*;
 use reqwest::Client;
+use std::cell::RefCell;
 use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::mpsc::Receiver;
 use std::thread;
 
 mod config;
 mod core;
 
 use crate::core::extract::extract;
+use crate::core::logger::LogEntry;
+use crate::core::logger::LogSource;
+use crate::core::logger::Logger;
 use crate::core::parallel_download::{DownloadTask, parallel_download};
 
 fn main() {
     let ui = UI::init().expect("Failed to initialize UI");
 
-    let mut window = create_main_window(&ui);
+    let (logger, receiver) = Logger::new();
+
+    let mut window = create_main_window(&ui, logger, receiver);
 
     window.show();
     ui.main();
 }
 
-fn create_main_window(ui: &UI) -> Window {
+fn create_main_window(ui: &UI, logger: Logger, receiver: Receiver<LogEntry>) -> Window {
     let mut window = Window::new(ui, "Download Test", 300, 200, WindowType::NoMenubar);
+
+    // --------------------------------------------------
+    // Logs UI
+    // --------------------------------------------------
+
+    let mut logs_entry = MultilineEntry::new();
+
+    // logs_entry.set_read_only(true);
+
+    let logs_entry = Rc::new(RefCell::new(logs_entry));
+
+    // This queue allows background threads to update
+    // the UI control on the main UI thread.
+    let log_queue = EventQueueWithData::new(ui, logs_entry.clone());
+
+    // Dedicated blocking receiver thread.
+    // No polling and no busy loop.
+    thread::spawn(move || {
+        while let Ok(message) = receiver.recv() {
+            let source = match message.source {
+                LogSource::Internal => String::new(),
+                LogSource::Stdout => "[STDOUT] ".to_string(),
+                LogSource::Stderr => "[STDERR] ".to_string(),
+            };
+
+            log_queue.queue_main(move |entry| {
+                entry.borrow_mut().append(&format!(
+                    "[{}] {}{}\n",
+                    format!("{:?}", message.level).to_uppercase(),
+                    source,
+                    message.message
+                ));
+            });
+        }
+    });
 
     let mut container = VerticalBox::new();
 
@@ -32,8 +76,16 @@ fn create_main_window(ui: &UI) -> Window {
     let mut download_button = Button::new("Télécharger 6 fichiers");
     let mut extract_button = Button::new("Extract Grim CZ");
 
+    // --------------------------------------------------
+    // Download callback
+    // --------------------------------------------------
+
+    let download_logger = logger.clone();
+
     download_button.on_clicked(move |_| {
-        thread::spawn(|| {
+        let logger = download_logger.clone();
+
+        thread::spawn(move || {
             println!("Starting downloads...");
 
             let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -95,17 +147,25 @@ fn create_main_window(ui: &UI) -> Window {
                     },
                 ];
 
-                match parallel_download(&client, downloads).await {
+                match parallel_download(&client, downloads, &logger).await {
                     Ok(()) => println!("All downloads completed!"),
-                    Err(error) => eprintln!("Download error: {error:?}"),
+                    Err(error) => eprintln!("Download error: {error:?}")
                 }
 
             });
         });
     });
 
+    // --------------------------------------------------
+    // Extraction callback
+    // --------------------------------------------------
+
+    let extract_logger = logger.clone();
+
     extract_button.on_clicked(move |_| {
-        thread::spawn(|| {
+        let logger = extract_logger.clone();
+
+        thread::spawn(move || {
             println!("Starting GrimCZ extraction...");
 
             let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -120,6 +180,7 @@ fn create_main_window(ui: &UI) -> Window {
                     &client,
                     PathBuf::from("downloads/Grim Fandango Remastered cz v1.02.exe"),
                     PathBuf::from("extracts/grim_cz"),
+                    &logger,
                 )
                 .await
                 {
